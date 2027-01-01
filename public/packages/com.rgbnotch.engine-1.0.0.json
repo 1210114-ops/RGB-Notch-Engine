@@ -1,0 +1,168 @@
+{
+ "id": "com.rgbnotch.engine",
+ "name": "RGB Notch Engine",
+ "version": "1.0.0",
+ "author": "莊濬鴻",
+ "description": "瀏海周圍 RGB 發光邊框：彩虹/呼吸/流光/脈衝/雙色。",
+ "section": "Customization",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "啟用",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "mode",
+   "title": "模式",
+   "kind": "choice",
+   "default": "Rainbow",
+   "options": [
+    "Static",
+    "Rainbow",
+    "Breathing",
+    "RainbowBreathing",
+    "ColorFlow",
+    "Pulse",
+    "DualColor"
+   ]
+  },
+  {
+   "key": "speed",
+   "title": "速度",
+   "kind": "slider",
+   "default": 50,
+   "min": 1,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "key": "brightness",
+   "title": "亮度 %",
+   "kind": "slider",
+   "default": 100,
+   "min": 10,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "key": "opacity",
+   "title": "透明度 %",
+   "kind": "slider",
+   "default": 90,
+   "min": 5,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "key": "thickness",
+   "title": "邊框粗細 pt",
+   "kind": "slider",
+   "default": 3,
+   "min": 1,
+   "max": 10,
+   "step": 0.5
+  },
+  {
+   "key": "corner",
+   "title": "圓角 pt",
+   "kind": "slider",
+   "default": 18,
+   "min": 0,
+   "max": 40,
+   "step": 1
+  },
+  {
+   "key": "glow",
+   "title": "發光強度",
+   "kind": "slider",
+   "default": 12,
+   "min": 0,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "key": "primary",
+   "title": "主色 #RRGGBB",
+   "kind": "text",
+   "default": "#FF2D78"
+  },
+  {
+   "key": "secondary",
+   "title": "副色 #RRGGBB",
+   "kind": "text",
+   "default": "#00D4FF"
+  },
+  {
+   "key": "reverse",
+   "title": "反向",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "touch",
+   "title": "允許觸控穿透",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lowPower",
+   "title": "低耗電（降低更新率）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "reduceMotion",
+   "title": "減少動畫",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "offsetX",
+   "title": "X 微調 pt",
+   "kind": "slider",
+   "default": 0,
+   "min": -60,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "offsetY",
+   "title": "Y 微調 pt",
+   "kind": "slider",
+   "default": 0,
+   "min": -20,
+   "max": 40,
+   "step": 1
+  },
+  {
+   "key": "widthAdjust",
+   "title": "寬度微調 pt",
+   "kind": "slider",
+   "default": 0,
+   "min": -80,
+   "max": 120,
+   "step": 1
+  },
+  {
+   "key": "heightAdjust",
+   "title": "高度微調 pt",
+   "kind": "slider",
+   "default": 0,
+   "min": -20,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "debug",
+   "title": "Debug log",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "充電/通知/音樂反應：Jinsb 無可靠來源，未支援（不假造）。Music 模式未啟用。"
+  }
+ ],
+ "script": "// RGB Notch Engine 1.0.0 - Jinsb tweak: glowing border around the notch.\n// APIs per official template: cls/views/hook/after/every/pref/onPrefs/onSwitch/device/log.\n(function () {\n  \"use strict\";\n  const TAG = \"[RGBNotch]\";\n  const dbg = (...a) => { try { if (pref(\"debug\")) log(TAG, ...a); } catch (e) {} };\n  // Duplicate-inject guard: a marker view class name lookup is unreliable, use a global flag if present.\n  try { if (globalThis.__rgbNotchEngine) { log(TAG, \"already running, skip\"); return; } globalThis.__rgbNotchEngine = true; } catch (e) {}\n\n  const UIView = cls(\"UIView\"), UIWindow = cls(\"UIWindow\"), UIColor = cls(\"UIColor\"),\n        UIScreen = cls(\"UIScreen\"), UIApplication = cls(\"UIApplication\"),\n        UIViewController = cls(\"UIViewController\"), CAGradientLayer = cls(\"CAGradientLayer\");\n  if (!UIView || !UIWindow || !UIColor || !UIScreen || !UIApplication || !UIViewController) {\n    log(TAG, \"required class missing, exit safely\"); return;\n  }\n\n  const num = (k, d) => { const n = Number(pref(k)); return Number.isFinite(n) ? n : d; };\n  const bool = (k, d) => { const v = pref(k); return v == null ? d : !!v; };\n  function parseHex(s, fallback) {\n    const m = /^#?([0-9a-fA-F]{6})$/.exec(String(s || \"\").trim());\n    if (!m) return fallback;\n    const n = parseInt(m[1], 16);\n    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];\n  }\n  function hsl(h, s, l) { // h 0..1\n    h = ((h % 1) + 1) % 1;\n    const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };\n    return [f(0), f(8), f(4)];\n  }\n  const uiColor = (rgb, a) => UIColor.colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], a);\n\n  function scene() {\n    let best = null, most = -1;\n    try {\n      for (const s of UIApplication.sharedApplication().connectedScenes().allObjects()) {\n        if (!s.isKindOfClass_(cls(\"UIWindowScene\"))) continue;\n        const n = (s.activationState() === 0 ? 1 : 0) + (s.session().role() === \"UIWindowSceneSessionRoleApplication\" ? 2 : 0);\n        if (n > most) { most = n; best = s; }\n      }\n    } catch (e) { dbg(\"scene error\", String(e)); }\n    return best;\n  }\n\n  const screen = UIScreen.mainScreen().bounds(); // [x,y,w,h] points\n  const SW = (device && device.width) || screen[2], SH = (device && device.height) || screen[3];\n  // Notch geometry defaults: iPhone 12 Pro Max (iPhone13,4) notch ~ 209x30pt centered; adjustable via prefs.\n  function notchFrame() {\n    const w = 209 + num(\"widthAdjust\", 0), h = 30 + num(\"heightAdjust\", 0);\n    const x = (SW - w) / 2 + num(\"offsetX\", 0), y = num(\"offsetY\", 0) - 6;\n    return [x, y, w, h + 12];\n  }\n\n  const clear = UIColor.clearColor();\n  const first = scene();\n  const emptyWin = UIWindow.alloc();\n  const window = first ? emptyWin.initWithWindowScene_(first) : emptyWin.initWithFrame_(screen);\n  const page = UIViewController.alloc().init();\n  window.setFrame_(screen);\n  window.setWindowLevel_(100000000);\n  window.setBackgroundColor_(clear);\n  window.setUserInteractionEnabled_(false);\n  page.view().setBackgroundColor_(clear);\n  page.view().setUserInteractionEnabled_(false);\n  window.setRootViewController_(page);\n\n  const border = UIView.alloc().init();\n  border.setBackgroundColor_(clear);\n  border.setUserInteractionEnabled_(false);\n  page.view().addSubview_(border);\n  const layer = border.layer();\n  let gradient = null;\n  if (CAGradientLayer) {\n    gradient = CAGradientLayer.layer();\n    try { layer.addSublayer_(gradient); } catch (e) { gradient = null; }\n  }\n\n  let stopTimer = null, t0 = Date.now(), running = false;\n\n  function layout() {\n    const f = notchFrame();\n    border.setFrame_(f);\n    const corner = num(\"corner\", 18);\n    try {\n      layer.setCornerRadius_(corner);\n      layer.setBorderWidth_(num(\"thickness\", 3));\n      layer.setMasksToBounds_(false);\n      layer.setShadowRadius_(num(\"glow\", 12));\n      layer.setShadowOpacity_(0.9);\n      layer.setShadowOffset_([0, 0]);\n      if (gradient) {\n        gradient.setFrame_([0, 0, f[2], f[3]]);\n        gradient.setCornerRadius_(corner);\n        gradient.setMasksToBounds_(true);\n        gradient.setOpacity_(0.0); // border color carries the effect; gradient kept for flow tint\n      }\n    } catch (e) { dbg(\"layout layer error\", String(e)); }\n  }\n\n  function colorsAt(t) {\n    const mode = String(pref(\"mode\") || \"Rainbow\");\n    const speed = num(\"speed\", 50) / 50; // 1 = default\n    const dir = bool(\"reverse\", false) ? -1 : 1;\n    const primary = parseHex(pref(\"primary\"), [1, 0.18, 0.47]);\n    const secondary = parseHex(pref(\"secondary\"), [0, 0.83, 1]);\n    const phase = t * 0.08 * speed * dir;\n    let rgb = primary, alphaScale = 1;\n    switch (mode) {\n      case \"Static\": rgb = primary; break;\n      case \"Rainbow\": rgb = hsl(phase, 1, 0.55); break;\n      case \"Breathing\":\n        rgb = primary;\n        alphaScale = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 * speed * dir));\n        break;\n      case \"RainbowBreathing\":\n        rgb = hsl(phase, 1, 0.55);\n        alphaScale = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 * speed * dir));\n        break;\n      case \"ColorFlow\": {\n        const k = 0.5 + 0.5 * Math.sin(t * 1.6 * speed * dir);\n        rgb = primary.map((v, i) => v + (secondary[i] - v) * k);\n        break;\n      }\n      case \"Pulse\": {\n        const p = (t * speed) % 1;\n        alphaScale = p < 0.18 ? 1 : 0.25 + 0.75 * Math.exp(-(p - 0.18) * 6);\n        rgb = primary;\n        break;\n      }\n      case \"DualColor\": {\n        const k = (Math.floor(t * speed) % 2 === 0) ? 0 : 1;\n        rgb = k ? secondary : primary;\n        break;\n      }\n      default: rgb = hsl(phase, 1, 0.55);\n    }\n    const bright = num(\"brightness\", 100) / 100;\n    rgb = rgb.map(v => Math.min(1, v * bright));\n    const alpha = (num(\"opacity\", 90) / 100) * alphaScale;\n    return { rgb, alpha };\n  }\n\n  function tick() {\n    if (!running) return;\n    const t = (Date.now() - t0) / 1000;\n    const { rgb, alpha } = colorsAt(t);\n    try {\n      const c = uiColor(rgb, alpha);\n      layer.setBorderColor_(c.CGColor());\n      layer.setShadowColor_(uiColor(rgb, 1).CGColor());\n      border.setAlpha_(1);\n    } catch (e) { dbg(\"tick error\", String(e)); }\n  }\n\n  function start() {\n    if (stopTimer) { stopTimer(); stopTimer = null; }\n    const on = bool(\"enabled\", true);\n    window.setHidden_(!on);\n    border.setUserInteractionEnabled_(!bool(\"touch\", true));\n    if (!on) { running = false; return; }\n    layout(); running = true; t0 = Date.now(); tick();\n    if (bool(\"reduceMotion\", false)) { dbg(\"reduce motion: static frame\"); return; }\n    const interval = bool(\"lowPower\", false) ? 0.25 : 0.05;\n    stopTimer = every(interval, tick);\n    dbg(\"started mode=\", pref(\"mode\"), \"device=\", device && device.model, SW + \"x\" + SH);\n  }\n\n  function cleanup() {\n    running = false;\n    if (stopTimer) { stopTimer(); stopTimer = null; }\n    try { window.setHidden_(true); border.removeFromSuperview(); } catch (e) {}\n    try { globalThis.__rgbNotchEngine = false; } catch (e) {}\n    dbg(\"cleaned up\");\n  }\n\n  // Keep window alive across lock/scene changes (pattern from official NetHUD example).\n  every(2, () => {\n    if (!bool(\"enabled\", true)) return;\n    try {\n      const s = window.windowScene(), lost = !s || s.activationState() === -1;\n      if (lost || window.isHidden()) {\n        const other = lost ? scene() : null;\n        if (other) window.setWindowScene_(other);\n        window.setHidden_(false); layout();\n      }\n    } catch (e) { dbg(\"keepalive error\", String(e)); }\n  });\n\n  onPrefs(start);\n  onSwitch(on => { if (on) start(); else cleanup(); });\n  start();\n  log(TAG, \"loaded on\", device && device.model, \"iOS\", device && device.system);\n})();\n"
+}
