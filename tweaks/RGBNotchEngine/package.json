@@ -1,0 +1,167 @@
+{
+  "id": "com.rgbnotch.engine",
+  "name": "RGB Notch Engine",
+  "version": "1.0.0",
+  "author": "莊濬鴻",
+  "section": "Customization",
+  "description": "瀏海周圍 RGB 發光邊框：彩虹/呼吸/流光/脈衝/雙色。",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "啟用",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "mode",
+      "title": "模式",
+      "kind": "choice",
+      "default": "Rainbow",
+      "options": [
+        "Static",
+        "Rainbow",
+        "Breathing",
+        "RainbowBreathing",
+        "ColorFlow",
+        "Pulse",
+        "DualColor"
+      ]
+    },
+    {
+      "key": "speed",
+      "title": "速度",
+      "kind": "slider",
+      "default": 50,
+      "min": 1,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "brightness",
+      "title": "亮度 %",
+      "kind": "slider",
+      "default": 100,
+      "min": 10,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "opacity",
+      "title": "透明度 %",
+      "kind": "slider",
+      "default": 90,
+      "min": 5,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "thickness",
+      "title": "邊框粗細 pt",
+      "kind": "slider",
+      "default": 3,
+      "min": 1,
+      "max": 10,
+      "step": 0.5
+    },
+    {
+      "key": "corner",
+      "title": "圓角 pt",
+      "kind": "slider",
+      "default": 18,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "glow",
+      "title": "發光強度",
+      "kind": "slider",
+      "default": 12,
+      "min": 0,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "primary",
+      "title": "主色 #RRGGBB",
+      "kind": "text",
+      "default": "#FF2D78"
+    },
+    {
+      "key": "secondary",
+      "title": "副色 #RRGGBB",
+      "kind": "text",
+      "default": "#00D4FF"
+    },
+    {
+      "key": "reverse",
+      "title": "反向",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "touch",
+      "title": "允許觸控穿透",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "lowPower",
+      "title": "低耗電（降低更新率）",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "reduceMotion",
+      "title": "減少動畫",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "offsetX",
+      "title": "X 微調 pt",
+      "kind": "slider",
+      "default": 0,
+      "min": -60,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "offsetY",
+      "title": "Y 微調 pt",
+      "kind": "slider",
+      "default": 0,
+      "min": -20,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "widthAdjust",
+      "title": "寬度微調 pt",
+      "kind": "slider",
+      "default": 0,
+      "min": -80,
+      "max": 120,
+      "step": 1
+    },
+    {
+      "key": "heightAdjust",
+      "title": "高度微調 pt",
+      "kind": "slider",
+      "default": 0,
+      "min": -20,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "debug",
+      "title": "Debug log",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "充電/通知/音樂反應：Jinsb 無可靠來源，未支援（不假造）。Music 模式未啟用。"
+    }
+  ]
+}
