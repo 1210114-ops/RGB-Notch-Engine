@@ -6,12 +6,12 @@
   {
    "id": "com.rgbnotch.engine",
    "name": "RGB Notch Engine",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "莊濬鴻",
    "description": "瀏海周圍 RGB 發光邊框：彩虹/呼吸/流光/脈衝/雙色。",
    "section": "Customization",
-   "file": "packages/com.rgbnotch.engine-1.0.0.json",
-   "sha256": "fe297a311dcd05a6a2a8dec7cdfeae26960cb852cc4e2368aebeff27db5618d0",
+   "file": "packages/com.rgbnotch.engine-1.0.1.json",
+   "sha256": "1357dd88cb76392124b48ead079534acc31d26de5ef8a22321a1dd2faa8be76d",
    "icon": "icons/com.rgbnotch.engine.png"
   }
  ]
