@@ -43,11 +43,13 @@
 
   const screen = UIScreen.mainScreen().bounds(); // [x,y,w,h] points
   const SW = (device && device.width) || screen[2], SH = (device && device.height) || screen[3];
-  // Notch geometry defaults: iPhone 12 Pro Max (iPhone13,4) notch ~ 209x30pt centered; adjustable via prefs.
+  // iPhone 12 series sensor housing: 211x32pt, screen 428x926pt (12 Pro Max), safe-area top 47pt.
+  // The notch touches the top edge: no pixels above it, so the border is a U around sides+bottom.
   function notchFrame() {
-    const w = 209 + num("widthAdjust", 0), h = 30 + num("heightAdjust", 0);
-    const x = (SW - w) / 2 + num("offsetX", 0), y = num("offsetY", 0) - 6;
-    return [x, y, w, h + 12];
+    const pad = num("thickness", 3) / 2 + 2;
+    const w = 211 + num("widthAdjust", 0) + pad * 2, h = 32 + num("heightAdjust", 0) + pad * 2;
+    const x = (SW - w) / 2 + num("offsetX", 0), y = num("offsetY", 0) - pad;
+    return [x, y, w, h];
   }
 
   const clear = UIColor.clearColor();
@@ -82,6 +84,7 @@
     const corner = num("corner", 18);
     try {
       layer.setCornerRadius_(corner);
+      try { layer.setMaskedCorners_(4 | 8); } catch (e) {} // bottom corners only (U shape)
       layer.setBorderWidth_(num("thickness", 3));
       layer.setMasksToBounds_(false);
       layer.setShadowRadius_(num("glow", 12));
